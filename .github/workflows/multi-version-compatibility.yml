@@ -109,7 +109,7 @@ jobs:
           echo "✓ JAR file created successfully: $(basename "$jar_file") ($jar_size bytes)"
 
       - name: run compatibility tests
-        if: matrix.minecraft-version == '26.3'
+        if: matrix.minecraft-version == '26.4.1'
         run: |
           echo "Running compatibility tests for Minecraft ${{ matrix.minecraft-version }}..."
           ./gradlew runGameTest -PmcVer=${{ matrix.minecraft-version }}

@@ -4,7 +4,6 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -27,8 +26,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
-import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
-import static com.mojang.brigadier.arguments.StringArgumentType.string;
 import static com.showcase.command.ShareCommandUtils.*;
 import static com.showcase.command.ShowcaseCommand.*;
 import static com.showcase.utils.permissions.PermissionChecker.isOp;
@@ -51,26 +48,21 @@ public class ShareCommandExecutor {
      * Returns a RequiredArgumentBuilder for duration input with suggestions and validation
      */
     public static RequiredArgumentBuilder<CommandSourceStack, String> shareDurationArgument() {
-        return argument(DURATION_ARG, StringArgumentType.word())
+        return argument(DURATION_ARG, CommandCompat.word())
                 .suggests(TIME_SUGGESTIONS);
     }
 
     /**
      * Suggestion provider for time duration with validation feedback
      */
-    private static final SuggestionProvider<CommandSourceStack> TIME_SUGGESTIONS = (context, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> TIME_SUGGESTIONS =
+            CommandCompat.serverSuggestions((server, player, builder) -> {
         String input = builder.getRemaining().toLowerCase();
         int min = ModConfigManager.getShareLinkMinExpiry();
         int max = ModConfigManager.getShareLinkDefaultExpiry();
 
         // Check if player is OP
-        boolean isOp = false;
-        try {
-            ServerPlayer player = context.getSource().getPlayerOrException();
-            isOp = isOp(player);
-        } catch (Exception ignored) {
-            // Player not available, default to non-OP
-        }
+        boolean isOp = player != null && isOp(player);
 
         // Suggest common time formats
         if (input.isEmpty()) {
@@ -129,7 +121,7 @@ public class ShareCommandExecutor {
         }
 
         return builder.buildFuture();
-    };
+    });
 
     public static LiteralArgumentBuilder<CommandSourceStack> createItemShareCommand(boolean withSource) {
         return createShareCommand(ShareConstants.ITEM, withSource, ShareCommandExecutor::shareItem);
@@ -161,9 +153,8 @@ public class ShareCommandExecutor {
 
     public static LiteralArgumentBuilder<CommandSourceStack> createCancelCommand() {
         return literal(ShareConstants.CANCEL)
-                .then(argument("id", string())
-                        .suggests((ctx, builder) -> {
-                            ServerPlayer player = getSenderPlayer(ctx);
+                .then(argument("id", CommandCompat.string())
+                        .suggests(CommandCompat.serverSuggestions((server, player, builder) -> {
                             if (player != null) {
                                 ShowcaseManager.getUnmodifiableActiveShares().entrySet().stream()
                                         .filter(e -> e.getValue().getOwnerUuid().equals(player.getUUID()))
@@ -171,10 +162,10 @@ public class ShareCommandExecutor {
                                         .forEach(builder::suggest);
                             }
                             return builder.buildFuture();
-                        })
+                        }))
                         .executes(ctx -> {
                             ServerPlayer player = getSenderPlayer(ctx);
-                            String id = StringArgumentType.getString(ctx, "id");
+                            String id = CommandCompat.getString(ctx, "id");
                             return cancelShare(player, id);
                         }));
     }
@@ -190,7 +181,7 @@ public class ShareCommandExecutor {
                             .executes(ctx -> executor.execute(ctx, getSourcePlayer(ctx), null, getReceivers(ctx), null))
                             .then(shareDurationArgument()
                                     .executes(ctx -> executor.execute(ctx, getSourcePlayer(ctx), null, getReceivers(ctx), getValidatedDuration(ctx)))
-                                    .then(argument(DESCRIPTION_ARG, greedyString())
+                                    .then(argument(DESCRIPTION_ARG, CommandCompat.greedyString())
                                             .executes(ctx -> executor.execute(ctx, getSourcePlayer(ctx), getDescription(ctx), getReceivers(ctx), getValidatedDuration(ctx)))
                                     )
                             )
@@ -201,7 +192,7 @@ public class ShareCommandExecutor {
                     .executes(ctx -> executor.execute(ctx, null, null, getReceivers(ctx), null))
                     .then(shareDurationArgument()
                             .executes(ctx -> executor.execute(ctx, null, null, getReceivers(ctx), getValidatedDuration(ctx)))
-                            .then(argument(DESCRIPTION_ARG, greedyString())
+                            .then(argument(DESCRIPTION_ARG, CommandCompat.greedyString())
                                     .executes(ctx -> executor.execute(ctx, null, getDescription(ctx), getReceivers(ctx), getValidatedDuration(ctx)))
                             )
                     )
@@ -219,7 +210,7 @@ public class ShareCommandExecutor {
                 .executes(ctx -> executor.execute(ctx, null, getReceivers(ctx), null))
                 .then(shareDurationArgument()
                         .executes(ctx -> executor.execute(ctx, null, getReceivers(ctx), getValidatedDuration(ctx)))
-                        .then(argument(DESCRIPTION_ARG, greedyString())
+                        .then(argument(DESCRIPTION_ARG, CommandCompat.greedyString())
                                 .executes(ctx -> executor.execute(ctx, getDescription(ctx), getReceivers(ctx), getValidatedDuration(ctx)))
                         )
                 )
@@ -432,7 +423,7 @@ public class ShareCommandExecutor {
     }
 
     private static int getValidatedDuration(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        String timeString = StringArgumentType.getString(ctx, DURATION_ARG);
+        String timeString = CommandCompat.getString(ctx, DURATION_ARG);
         int requested;
 
         try {

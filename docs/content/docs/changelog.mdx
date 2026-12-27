@@ -8,6 +8,28 @@ category: overview
 
 Track the latest features, bug fixes, and improvements in Showcase mod releases.
 
+## Version 2.7.0
+
+**Minecraft**: 26.1.2 - 26.4.1 | Released: December 27, 2026
+
+### Major Changes
+
+- Added support for Minecraft 26.4.1 with Fabric API 0.170.1+26.4.1 and Fabric Loader 0.20.1
+- Updated the build toolchain to Fabric Loom 1.20.2 and Gradle 9.9.4
+- Updated Placeholder API to 3.3.0+26.4 and Simple GUI to 2.3.0+26.4
+- Kept the 26.1.2, 26.2 and 26.3 builds supported on the 26.X mainline
+
+### Compatibility And Fixes
+
+- Migrated commands to the Minecraft 26.4 argument, permission predicate and server-side suggestion APIs
+- Preserved the legacy command implementation for Minecraft 26.1-26.3 through version-gated compatibility code
+- Replaced the removed `Mth.clamp(int, int, int)` usage in the shared GUI selection logic
+- Moved the CI GameTest target to Minecraft 26.4.1
+
+### Requirements
+
+Java 25, Fabric API, Simple GUI • Optional: LuckPerms, PlaceholderAPI
+
 ## Version 2.6.0
 
 **Minecraft**: 26.1.2 - 26.3 | Released: September 17, 2026

@@ -2,8 +2,6 @@ package com.showcase.command;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.showcase.ShowcaseMod;
 import com.showcase.config.ModConfig;
@@ -12,6 +10,7 @@ import com.showcase.data.ShareEntry;
 import com.showcase.listener.ChatMessageListener;
 import com.showcase.utils.ChatPaginator;
 import com.showcase.utils.ModMetadataHolder;
+import com.showcase.utils.permissions.PermissionChecker;
 import com.showcase.utils.permissions.Permissions;
 import com.showcase.utils.TextUtils;
 import com.showcase.utils.TextEventFactory;
@@ -31,7 +30,6 @@ import java.util.stream.Collectors;
 import static com.showcase.command.ShareCommandUtils.*;
 import static com.showcase.command.ShowcaseCommand.CANCEL_COMMAND;
 import static com.showcase.command.ShowcaseCommand.MANAGE_COMMAND;
-import static com.showcase.utils.permissions.PermissionChecker.hasPermission;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
@@ -40,7 +38,7 @@ public class ShowcaseManageCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, String command) {
         dispatcher.register(
                 literal(command)
-                        .requires(src -> hasPermission(src, Permissions.MANAGE, 4))
+                        .requires(PermissionChecker.require(Permissions.MANAGE, 4))
                         .then(createReloadCommand())
                         .then(createListCommand())
                         .then(createCancelCommand())
@@ -51,7 +49,7 @@ public class ShowcaseManageCommand {
 
     private static LiteralArgumentBuilder<CommandSourceStack> createAboutCommand() {
         return literal("about")
-                .requires(src -> hasPermission(src, Permissions.Manage.ABOUT, 0))
+                .requires(PermissionChecker.require(Permissions.Manage.ABOUT, 0))
                 .executes(ctx -> {
                     ServerPlayer player = getSenderPlayer(ctx);
 
@@ -97,7 +95,7 @@ public class ShowcaseManageCommand {
 
     private static LiteralArgumentBuilder<CommandSourceStack> createReloadCommand() {
         return literal("reload")
-                .requires(src -> hasPermission(src, Permissions.Manage.RELOAD, 4))
+                .requires(PermissionChecker.require(Permissions.Manage.RELOAD, 4))
                 .executes(ctx -> {
                     try {
                         ModConfigManager.reloadConfig();
@@ -114,11 +112,11 @@ public class ShowcaseManageCommand {
 
     private static LiteralArgumentBuilder<CommandSourceStack> createListCommand() {
         return literal("list")
-                .requires(src -> hasPermission(src, Permissions.Manage.LIST, 4))
+                .requires(PermissionChecker.require(Permissions.Manage.LIST, 4))
                 .executes(ctx -> executeListCommand(ctx.getSource().getPlayerOrException(), 1))
-                .then(argument("page", IntegerArgumentType.integer(1))
+                .then(argument("page", CommandCompat.integer(1))
                         .executes(ctx -> {
-                            int page = IntegerArgumentType.getInteger(ctx, "page");
+                            int page = CommandCompat.getInteger(ctx, "page");
                             return executeListCommand(ctx.getSource().getPlayerOrException(), page);
                         }));
     }
@@ -145,16 +143,17 @@ public class ShowcaseManageCommand {
 
     private static LiteralArgumentBuilder<CommandSourceStack> createCancelCommand() {
         return literal(CANCEL_COMMAND)
-                .requires(src -> hasPermission(src, Permissions.Manage.CANCEL, 4))
-                .then(argument("target", StringArgumentType.string())
-                        .suggests((ctx, builder) -> {
+                .requires(PermissionChecker.require(Permissions.Manage.CANCEL, 4))
+                .then(argument("target", CommandCompat.string())
+                        .suggests(CommandCompat.serverSuggestions((server, player, builder) -> {
                             ShowcaseManager.getShareIdCompletions().forEach(builder::suggest);
-                            getPlayerNameCompletions(ctx).forEach(builder::suggest);
+                            server.getPlayerList().getPlayers().forEach(onlinePlayer ->
+                                    builder.suggest(onlinePlayer.getName().getString()));
                             return builder.buildFuture();
-                        })
+                        }))
                         .executes(ctx -> {
                             ServerPlayer admin = ctx.getSource().getPlayerOrException();
-                            String target = StringArgumentType.getString(ctx, "target");
+                            String target = CommandCompat.getString(ctx, "target");
 
                             if (ShowcaseManager.expireShareById(target)) {
                                 admin.sendSystemMessage(TextUtils.success(Component.translatable("showcase.message.manage.cancel.success_id", target)));
@@ -179,7 +178,7 @@ public class ShowcaseManageCommand {
 
     private static LiteralArgumentBuilder<CommandSourceStack> createConfigCommands() {
         return literal("config")
-                .requires(src -> hasPermission(src, Permissions.MANAGE, 4))
+                .requires(PermissionChecker.require(Permissions.MANAGE, 4))
                 .then(literal("validate")
                         .executes(ctx -> {
                             ServerPlayer admin = ctx.getSource().getPlayerOrException();

@@ -1,7 +1,6 @@
 package com.showcase.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.showcase.config.ModConfigManager;
 import com.showcase.placeholders.PlaceholderTest;
@@ -21,14 +20,13 @@ public class PlaceholderTestCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
             Commands.literal("showcase-test")
-                .requires(source -> source.isPlayer() &&
-                    PermissionChecker.hasPermission(source.getPlayer(), Permissions.Manage.CANCEL, 0))
+                .requires(PermissionChecker.requirePlayer(Permissions.Manage.CANCEL, 0))
                 .then(Commands.literal("placeholders")
                     .executes(PlaceholderTestCommand::testPlaceholders))
                 .then(Commands.literal("validation")
                     .executes(PlaceholderTestCommand::validatePlaceholders))
                 .then(Commands.literal("performance")
-                    .then(Commands.argument("iterations", IntegerArgumentType.integer(1, 1000))
+                    .then(Commands.argument("iterations", CommandCompat.integer(1, 1000))
                         .executes(PlaceholderTestCommand::testPerformance)))
         );
     }
@@ -76,7 +74,7 @@ public class PlaceholderTestCommand {
         ServerPlayer player = context.getSource().getPlayer();
         if (player == null) return 0;
 
-        int iterations = IntegerArgumentType.getInteger(context, "iterations");
+        int iterations = CommandCompat.getInteger(context, "iterations");
 
         player.sendSystemMessage(Component.literal("§6Starting performance test..."));
         PlaceholderTest.testPlaceholderPerformance(player, iterations);

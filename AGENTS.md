@@ -6,10 +6,10 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ### Single Version Building and Testing
 - `./gradlew build` - Build the mod for the default Minecraft version, generates JAR in `build/libs/`
-- `./gradlew build -PmcVer=26.3` - Build for the supported Minecraft version explicitly
+- `./gradlew build -PmcVer=26.4.1` - Build for the supported Minecraft version explicitly
 - `./gradlew runServer` - Run development server for testing
 - `./gradlew runGameTest` - Run the Fabric GameTest suite for the default Minecraft version
-- `./gradlew runGameTest -PmcVer=26.3` - Run GameTests for a specific supported version
+- `./gradlew runGameTest -PmcVer=26.4.1` - Run GameTests for a specific supported version
 - `./gradlew test` - Run unit tests
 - `./gradlew clean` - Clean build artifacts
 
@@ -17,7 +17,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 - `./buildAll.sh` (Linux/Mac) or `buildAll.bat` (Windows) - Build for every version listed in `version_properties/`
 - `./gradlew listVersions` - List all available Minecraft versions for building
 - Output JARs are collected in `build/buildAllJars/` directory
-- Current supported baseline: 26.3
+- Current supported baseline: 26.4.1
 - Version-specific dependencies are loaded from `version_properties/{version}.properties`
 
 ### Development Server
@@ -54,7 +54,7 @@ The release workflow uses a matrix strategy to publish separate releases for eac
 4. Tag a release (e.g., `git tag v2.3.1 && git push --tags`) to trigger automatic publishing
 
 **Publishing Features:**
-- **Separate releases per Minecraft version** (currently 26.3 on the mainline branch)
+- **Separate releases per Minecraft version** (currently 26.4.1 on the mainline branch)
 - **Dynamic version configuration** from `version_properties/` files
 - **Version-specific compatibility detection** using `compatible_minecraft_versions` field
 - **Flexible release types** (release/beta/alpha) based on `release_type` property  
@@ -171,7 +171,7 @@ When adding or changing a message:
 ### Configuration
 
 **Version Targeting**:
-- Version-specific properties in `version_properties/` (currently 26.3 on the mainline branch)
+- Version-specific properties in `version_properties/` (currently 26.4.1 on the mainline branch)
 - Automatic version detection and dependency resolution via `build.gradle:8-22`
 - Preprocessor definitions generated in `build.properties` for conditional compilation
 - Each version pins its own Fabric API, Fabric Loader and mod dependency coordinates

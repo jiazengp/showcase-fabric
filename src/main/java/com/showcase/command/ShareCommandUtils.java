@@ -1,6 +1,5 @@
 package com.showcase.command;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.showcase.api.ShowcaseAPI;
 import com.showcase.config.ModConfigManager;
@@ -99,7 +98,7 @@ public class ShareCommandUtils {
 
     public static String getDescription(CommandContext<CommandSourceStack> ctx) {
         try {
-            return StringArgumentType.getString(ctx, DESCRIPTION_ARG);
+            return CommandCompat.getString(ctx, DESCRIPTION_ARG);
         } catch (Exception e) {
             return null;
         }
@@ -456,19 +455,6 @@ public class ShareCommandUtils {
 
     private static String formatTime(long timestamp) {
         return TIME_FORMATTER.format(new Date(timestamp));
-    }
-
-    public static List<String> getPlayerNameCompletions(CommandContext<CommandSourceStack> ctx) {
-        List<String> names = new ArrayList<>();
-        MinecraftServer server = ctx.getSource().getServer();
-
-        if (server != null) {
-            server.getPlayerList()
-                    .getPlayers()
-                    .forEach(player -> names.add(player.getName().getString()));
-        }
-
-        return names;
     }
 
     public static @ApiStatus.Internal void handleError(CommandContext<CommandSourceStack> context, Throwable e)

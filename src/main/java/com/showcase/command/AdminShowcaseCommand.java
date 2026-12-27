@@ -9,7 +9,7 @@ import static net.minecraft.commands.Commands.literal;
 public class AdminShowcaseCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, String command) {
         dispatcher.register(literal(command)
-                .requires(PermissionChecker::isOp)
+                .requires(PermissionChecker.requireOp())
                 .executes(ctx -> ShareCommandExecutor.shareItem(ctx, ShareCommandUtils.getSenderPlayer(ctx), null, null, null))
                 .then(ShareCommandExecutor.createInventoryShareCommand(true))
                 .then(ShareCommandExecutor.createHotbarShareCommand(true))
